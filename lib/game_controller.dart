@@ -15,6 +15,7 @@ const _saveKey = 'save';
 const _lastSeenKey = 'last_seen_ms';
 const _alertsKey = 'alerts_enabled';
 const _quietHoursKey = 'alerts_quiet_hours';
+const _buyAmountKey = 'buy_amount';
 
 /// Owns the [GameState], runs it in real time while the app is in the foreground,
 /// saves it, and applies offline progress when the player comes back.
@@ -65,6 +66,17 @@ class GameController extends ChangeNotifier with WidgetsBindingObserver {
 
   set quietHours(bool v) {
     _prefs.setBool(_quietHoursKey, v);
+    notifyListeners();
+  }
+
+  /// How many levels an upgrade button buys (×1 / ×10 / Max); remembered.
+  BuyAmount get buyAmount => BuyAmount.values.firstWhere(
+    (a) => a.name == _prefs.getString(_buyAmountKey),
+    orElse: () => BuyAmount.one,
+  );
+
+  set buyAmount(BuyAmount v) {
+    _prefs.setString(_buyAmountKey, v.name);
     notifyListeners();
   }
 
@@ -154,8 +166,9 @@ class GameController extends ChangeNotifier with WidgetsBindingObserver {
     _prefs.setInt(_lastSeenKey, _now().millisecondsSinceEpoch);
   }
 
+  /// Buys [buyAmount] levels of [u].
   bool buy(Upgrade u) {
-    final ok = state.buy(u);
+    final ok = state.buyMany(u, buyAmount) > 0;
     if (ok) {
       save();
       notifyListeners();

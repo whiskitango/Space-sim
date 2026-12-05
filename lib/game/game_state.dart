@@ -354,10 +354,51 @@ class GameState {
 
   double costOf(Upgrade u) => u.cost(levels[u]!);
 
-  bool buy(Upgrade u) {
-    if (!canBuy(u)) return false;
-    credits -= costOf(u);
-    levels[u] = levels[u]! + 1;
+  bool buy(Upgrade u) => buyMany(u, BuyAmount.one) == 1;
+
+  /// What one press at [amount] would buy: how many levels of [u] and their total
+  /// cost. ×1 and ×10 always plan their full count (capped by the max level), so
+  /// they stay unaffordable until all of it is; Max plans as many as the credits
+  /// cover, and the next single level when that is none. Count 0 = maxed.
+  ({int count, double cost}) buyPlan(Upgrade u, BuyAmount amount) {
+    final level = levels[u]!;
+    final room = u.maxLevel == null ? _maxBulk : u.maxLevel! - level;
+    if (room <= 0) return (count: 0, cost: 0);
+    var count = 0;
+    var cost = 0.0;
+    final want = amount.count;
+    if (want != null) {
+      for (; count < min(want, room); count++) {
+        cost += u.cost(level + count);
+      }
+      return (count: count, cost: cost);
+    }
+    while (count < room) {
+      final next = u.cost(level + count);
+      if (cost + next > credits) break;
+      cost += next;
+      count++;
+    }
+    return count == 0
+        ? (count: 1, cost: u.cost(level))
+        : (count: count, cost: cost);
+  }
+
+  /// Most levels Max buys in one press; costs grow geometrically, so this is only
+  /// reached with absurd credits.
+  static const _maxBulk = 1000;
+
+  bool canBuyMany(Upgrade u, BuyAmount amount) {
+    final plan = buyPlan(u, amount);
+    return plan.count > 0 && credits >= plan.cost;
+  }
+
+  /// Buys [buyPlan] in one go; returns the levels bought (0 = nothing).
+  int buyMany(Upgrade u, BuyAmount amount) {
+    final plan = buyPlan(u, amount);
+    if (plan.count == 0 || credits < plan.cost) return 0;
+    credits = max(0, credits - plan.cost);
+    levels[u] = levels[u]! + plan.count;
     final old = _stats;
     _stats = _computeStats();
     // New plating and shield capacity arrive intact.
@@ -366,7 +407,7 @@ class GameState {
       shield += _stats.maxShield - old.maxShield;
     }
     bossBlocked = false;
-    return true;
+    return plan.count;
   }
 
   Map<String, Object?> toJson() => {

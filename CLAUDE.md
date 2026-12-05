@@ -71,6 +71,10 @@ and fails loudly on anything else.
 - Balance numbers live only in `upgrades.dart` (player) and `sectors.dart` (enemies). The
   `balance (greedy player)` tests pin wide bands (10 min → sector 5–20, 1h → 20–60); if a change
   moves them, rerun `tool/balance_sim.dart` and update the bands deliberately.
+- Bulk buy: `GameState.buyPlan` / `buyMany` with `BuyAmount` (×1 / ×10 / Max). ×10 buys
+  exactly ten (fewer only at a max level) or nothing; Max buys what the credits cover. Bulk
+  costs exactly the sum of the single levels: no discount, so balance is unaffected. The
+  choice is a UI setting in prefs (`buy_amount`), not in the save.
 - Boss block: losing to a boss sets `bossBlocked` (farm instead of dying in a loop while idle).
   Buying anything or "Challenge boss" clears it. Losing to regulars retreats a sector.
 - **Integrity / maintenance (the "come back" mechanic):** `integrity` drains linearly from 1 to 0

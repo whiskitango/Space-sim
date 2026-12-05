@@ -32,6 +32,21 @@ enum Upgrade {
   double cost(int level) => baseCost * pow(costGrowth, level);
 }
 
+/// How many levels one press of an upgrade's buy button buys: exactly 1 or 10
+/// (fewer only where the level cap is closer), or as many as the credits cover.
+enum BuyAmount {
+  one('×1', 1),
+  ten('×10', 10),
+  max('Max', null);
+
+  const BuyAmount(this.label, this.count);
+
+  final String label;
+
+  /// Null for [max].
+  final int? count;
+}
+
 /// The ship's combat numbers, derived purely from upgrade levels.
 class ShipStats {
   const ShipStats({
