@@ -9,6 +9,7 @@ fighting while you're away, but not forever: see wear below.
 
 - **Upgrades:** cannons (damage), targeting (fire rate), hull plating, shield generator
   (regenerating), warp engines (less downtime between fights), salvage bay (more credits).
+  A ×1 / ×10 / Max toggle sets how many levels each tap buys.
 - **Maintenance:** the ship runs for 4 hours after a service (up to 12 with Repair drones).
   Then maintenance is due and it holds position, earning nothing, until you come back and tap
   **Service**. Servicing is free, and if the ship was at half or below you get a 15-minute

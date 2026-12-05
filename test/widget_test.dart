@@ -55,6 +55,35 @@ void main() {
     });
   }
 
+  testWidgets('the ×1 / ×10 / Max toggle sets how many a press buys', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(770, 580);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final c = await GameController.load();
+    c.state.credits = 50;
+    await tester.pumpWidget(SpaceSimApp(controller: c));
+    await tester.tap(find.text('Max'));
+    await tester.pump();
+    expect(c.buyAmount, BuyAmount.max);
+    final hull = find.descendant(
+      of: find.widgetWithText(ListTile, 'Hull plating  ·  Lv 0'),
+      matching: find.byType(FilledButton),
+    );
+    // 10 + 12 + 14.4 fit in 50 credits.
+    expect(
+      find.descendant(of: hull, matching: find.text('×3')),
+      findsOneWidget,
+    );
+    await tester.tap(hull);
+    await tester.pump();
+    expect(c.state.levels[Upgrade.hull], 3);
+    // The choice is remembered.
+    expect((await GameController.load()).buyAmount, BuyAmount.max);
+  });
+
   testWidgets('shows the offline report after time away', (tester) async {
     final then = DateTime(2026, 1, 1, 12);
     SharedPreferences.setMockInitialValues({

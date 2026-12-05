@@ -471,12 +471,31 @@ class _UpgradeList extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Text(
-              'UPGRADES',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: SpaceColors.muted,
-                letterSpacing: 2,
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'UPGRADES',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: SpaceColors.muted,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                ),
+                SegmentedButton<BuyAmount>(
+                  segments: [
+                    for (final a in BuyAmount.values)
+                      ButtonSegment(value: a, label: Text(a.label)),
+                  ],
+                  selected: {c.buyAmount},
+                  onSelectionChanged: (v) => c.buyAmount = v.single,
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              ],
             ),
           ),
           for (final u in Upgrade.values)
@@ -500,6 +519,8 @@ class _UpgradeTile extends StatelessWidget {
     final s = controller.state;
     final level = s.levels[upgrade]!;
     final maxed = s.isMaxed(upgrade);
+    final amount = controller.buyAmount;
+    final plan = s.buyPlan(upgrade, amount);
     final text = Theme.of(context).textTheme;
     return ListTile(
       title: Text('${upgrade.label}  ·  Lv $level'),
@@ -510,7 +531,7 @@ class _UpgradeTile extends StatelessWidget {
       trailing: maxed
           ? const Text('MAX')
           : FilledButton(
-              onPressed: s.canBuy(upgrade)
+              onPressed: s.canBuyMany(upgrade, amount)
                   ? () => controller.buy(upgrade)
                   : null,
               style: FilledButton.styleFrom(
@@ -520,9 +541,17 @@ class _UpgradeTile extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // How many this press buys, unless it's the plain single level.
+                  if (amount != BuyAmount.one) ...[
+                    Text(
+                      '×${plan.count}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                   const Icon(Icons.toll, size: 16),
                   const SizedBox(width: 4),
-                  Text(formatNumber(s.costOf(upgrade))),
+                  Text(formatNumber(plan.cost)),
                 ],
               ),
             ),

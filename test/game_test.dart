@@ -83,6 +83,57 @@ void main() {
       expect(e.buy(Upgrade.engines), isFalse);
     });
 
+    test('×10 buys exactly ten levels or nothing', () {
+      double tenCost(int from) => [
+        for (var i = 0; i < 10; i++) Upgrade.cannons.cost(from + i),
+      ].reduce((a, b) => a + b);
+      final s = GameState(credits: tenCost(0) - 1);
+      expect(s.buyPlan(Upgrade.cannons, BuyAmount.ten).count, 10);
+      expect(s.canBuyMany(Upgrade.cannons, BuyAmount.ten), isFalse);
+      expect(s.buyMany(Upgrade.cannons, BuyAmount.ten), 0);
+      s.credits = tenCost(0) + 5;
+      expect(s.buyMany(Upgrade.cannons, BuyAmount.ten), 10);
+      expect(s.levels[Upgrade.cannons], 10);
+      expect(s.credits, closeTo(5, 1e-6));
+    });
+
+    test('×10 stops at the max level', () {
+      final s = GameState(credits: 1e30, levels: {Upgrade.engines: 17});
+      expect(s.buyMany(Upgrade.engines, BuyAmount.ten), 3);
+      expect(s.levels[Upgrade.engines], 20);
+      expect(s.buyPlan(Upgrade.engines, BuyAmount.ten).count, 0);
+      expect(s.buyMany(Upgrade.engines, BuyAmount.max), 0);
+    });
+
+    test('Max buys as many as the credits cover', () {
+      // Hull: 10, 12, 14.4, 17.28 ... 50 covers the first three (36.4).
+      final s = GameState(credits: 50, bossBlocked: true);
+      final plan = s.buyPlan(Upgrade.hull, BuyAmount.max);
+      expect(plan.count, 3);
+      expect(plan.cost, closeTo(36.4, 1e-9));
+      final hull0 = s.hull;
+      expect(s.buyMany(Upgrade.hull, BuyAmount.max), 3);
+      expect(s.credits, closeTo(13.6, 1e-9));
+      expect(s.hull, greaterThan(hull0));
+      expect(s.bossBlocked, isFalse);
+      // Nothing affordable: shows the next level, disabled.
+      final poor = GameState(credits: 1);
+      expect(poor.buyPlan(Upgrade.hull, BuyAmount.max), (count: 1, cost: 10.0));
+      expect(poor.canBuyMany(Upgrade.hull, BuyAmount.max), isFalse);
+    });
+
+    test('bulk costs the same as buying one at a time', () {
+      final a = GameState(credits: 1e6);
+      final b = GameState(credits: 1e6);
+      final n = a.buyMany(Upgrade.salvage, BuyAmount.max);
+      for (var i = 0; i < n; i++) {
+        expect(b.buy(Upgrade.salvage), isTrue);
+      }
+      expect(b.buy(Upgrade.salvage), isFalse);
+      expect(a.levels, b.levels);
+      expect(a.credits, closeTo(b.credits, 1e-6));
+    });
+
     test('simulation is deterministic regardless of step size', () {
       final a = GameState()..tick(600, maxStep: 0.05);
       final b = GameState()..tick(600, maxStep: 0.25);
