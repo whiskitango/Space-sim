@@ -128,6 +128,6 @@ and fails loudly on anything else.
 
 ## Ideas not built yet
 
-Bulk buy (×10 / max), a fairer prestige payout (lifetime-based, paid as the difference, with a
+A fairer prestige payout (lifetime-based, paid as the difference, with a
 preview), stats per
 ship class (they're cosmetic now), crew, a star map of cleared sectors, sound, a launcher icon.
